@@ -2,38 +2,42 @@ package services
 
 import (
 	"encoding/json"
-	"io"
+	"fmt"
+	"log"
 	"net/http"
+	"time"
 
 	"groupie-tracker/models"
 )
 
 var artistsURL = "https://groupietrackers.herokuapp.com/api/artists"
 
-func GetArtists() ([]models.Artist, error) {
+// client gives up after 10 seconds instead of waiting forever
+// if the API is slow or not responding.
+var client = &http.Client{Timeout: 10 * time.Second}
 
+func GetArtists() ([]models.Artist, error) {
 	if len(artistCache) > 0 {
 		return artistCache, nil
 	}
-	resp, err := http.Get(artistsURL)
 
+	resp, err := client.Get(artistsURL)
 	if err != nil {
+		log.Println("GetArtists: request failed:", err)
 		return nil, err
 	}
-
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
-
-	if err != nil {
-		return nil, err
+	if resp.StatusCode != http.StatusOK {
+		log.Println("GetArtists: API returned status", resp.StatusCode)
+		return nil, fmt.Errorf("artists API returned status %d", resp.StatusCode)
 	}
 
 	var artists []models.Artist
 
-	err = json.Unmarshal(body, &artists)
-
+	err = json.NewDecoder(resp.Body).Decode(&artists)
 	if err != nil {
+		log.Println("GetArtists: could not read JSON:", err)
 		return nil, err
 	}
 
@@ -41,4 +45,3 @@ func GetArtists() ([]models.Artist, error) {
 
 	return artists, nil
 }
-
