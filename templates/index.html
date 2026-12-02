@@ -15,47 +15,42 @@
             placeholder="Search artists"
         >
 
-        
+        <select name="field">
+            <option
+                value="name"
+                {{if eq .Field "name"}}selected{{end}}
+            >
+                Name
+            </option>
+
+            <option
+                value="creationDate"
+                {{if eq .Field "creationDate"}}selected{{end}}
+            >
+                Creation Date
+            </option>
+        </select>
+
         <select name="sort">
+            <option
+                value="asc"
+                {{if eq .Order "asc"}}selected{{end}}
+            >
+                Ascending
+            </option>
 
-    <option
-        value="asc"
-        {{if eq .Order "asc"}}selected{{end}}
-    >
-        Ascending
-    </option>
-
-    <option
-        value="desc"
-        {{if eq .Order "desc"}}selected{{end}}
-    >
-        Descending
-    </option>
-
-    </select>
+            <option
+                value="desc"
+                {{if eq .Order "desc"}}selected{{end}}
+            >
+                Descending
+            </option>
+        </select>
 
         <button type="submit">
             Search
         </button>
     </form>
-
-    <select name="field">
-
-    <option 
-        value="name"
-        {{if eq .Field "name"}}selected{{end}}    
-    >
-        Name
-    </option>
-
-    <option 
-        value="creationDate"
-        {{if eq .Field "creationDate"}}selected{{end}}
-    >
-        Creation Date
-    </option>
-
-    </select>
 
     <p>
         Found {{len .Artists}} artist(s)
@@ -64,34 +59,33 @@
             for "{{.Query}}"
         {{end}}
     </p>
+
     <h1>Artists</h1>
-    
+
     {{if .Artists}}
 
     {{range .Artists}}
-    
+
     <img src="{{.Image}}" width="200">
-    
+
     <a href="/artist/{{.ID}}">
-        
         <h2>{{.Name}}</h2>
-        
     </a>
-    
+
     <p>Creation Date: {{.CreationDate}}</p>
-    
+
     <p>First Album: {{.FirstAlbum}}</p>
-    
+
     <hr>
-    
+
     {{end}}
 
     {{else}}
-    
+
     <h2>No artists found.</h2>
 
     {{end}}
-    
+
     <a href="/">Back to Home</a>
 
 </body>
