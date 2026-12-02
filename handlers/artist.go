@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"html/template"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 
 	"groupie-tracker/models"
 	"groupie-tracker/services"
@@ -15,77 +15,43 @@ func ArtistHandler(w http.ResponseWriter, r *http.Request) {
 	idStr := strings.TrimPrefix(r.URL.Path, "/artist/")
 
 	id, err := strconv.Atoi(idStr)
-
 	if err != nil {
-		http.Error(
-			w,
-			"400 Bad Request",
-			http.StatusBadRequest,
-		)
-
+		http.Error(w, "400 Bad Request", http.StatusBadRequest)
 		return
 	}
 
-	var (
-		artists 		[]models.Artist
-		relation 		models.Relation
-
-		artistErr 		error
-		relationErr 	error
-	)
-
-	var wg sync.WaitGroup
-
-	wg.Add(2)
-
-	go func(){
-		defer wg.Done()
-
-		artists, artistErr = services.GetArtists()
-	}()
-
-	go func(){
-		defer wg.Done()
-
-		relation, relationErr = services.GetRelation(id)
-
-	}()
-
-	wg.Wait()
-
-	if artistErr != nil {
+	artists, err := services.GetArtists()
+	if err != nil {
 		http.Error(w, "500 Internal Server Error", http.StatusInternalServerError)
 		return
 	}
 
-	if relationErr != nil {
-		http.Error(w, "500 Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	tmpl := template.Must(
-		template.ParseFiles("templates/artist.html"),
-	)
-
-	artist, found := services.FindArtistByID(
-		id,
-		artists,
-	)
-
+	// Check the artist exists before asking the API for concerts.
+	artist, found := services.FindArtistByID(id, artists)
 	if !found {
-		http.Error(
-			w,
-			"404 Not Found",
-			http.StatusNotFound,
-		)
-
+		http.Error(w, "404 Not Found", http.StatusNotFound)
 		return
 	}
 
-	data := models.ArtistPageData {
-		Artist: *artist,
+	relation, err := services.GetRelation(id)
+	if err != nil {
+		http.Error(w, "500 Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl, err := template.ParseFiles("templates/artist.html")
+	if err != nil {
+		log.Println("ArtistHandler: could not load template:", err)
+		http.Error(w, "500 Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	data := models.ArtistPageData{
+		Artist:   *artist,
 		Relation: relation,
 	}
 
-	tmpl.Execute(w, data)
+	if err := tmpl.Execute(w, data); err != nil {
+		log.Println("ArtistHandler: could not render page:", err)
+	}
 }
